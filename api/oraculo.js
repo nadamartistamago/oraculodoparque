@@ -64,7 +64,7 @@ module.exports = async (req, res) => {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": chave, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODELO, max_tokens: 1000, messages: [{ role: "user", content: conteudo }] }),
+      body: JSON.stringify({ model: MODELO, max_tokens: 1500, thinking: { type: "disabled" }, output_config: { effort: "medium" }, messages: [{ role: "user", content: conteudo }] }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -75,6 +75,10 @@ module.exports = async (req, res) => {
       return res.status(502).json({ erro: msg });
     }
     const texto = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+    if (!texto) {
+      console.error("Resposta sem texto", data.stop_reason, (data.content || []).map(b => b.type));
+      return res.status(502).json({ erro: "O oráculo silenciou desta vez. Tente de novo em instantes." });
+    }
     return res.status(200).json({ texto });
   } catch (e) {
     console.error("Falha de conexão", e);
